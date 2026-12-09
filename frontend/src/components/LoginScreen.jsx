@@ -2,11 +2,23 @@ import { useState } from 'react'
 import { AlertCircle, CheckCircle2, Eye, EyeOff, Lock, Mail, User } from 'lucide-react'
 import { loginUser, registerUser } from '../api/client'
 
-function BrandEmblem() {
+function BrandEmblem({ logoSrc }) {
+  const resolvedSrc = logoSrc || import.meta.env.VITE_LOGO_URL || ''
+
+  if (resolvedSrc) {
+    return (
+      <img
+        src={resolvedSrc}
+        alt="Bilao & Lechon POS Logo"
+        className="h-20 w-20 rounded-full object-cover ring-2 ring-[#E6B14A] shadow-md"
+      />
+    )
+  }
+
   return (
     <svg
       viewBox="0 0 48 48"
-      className="h-11 w-11 shrink-0"
+      className="h-20 w-20 shrink-0"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
@@ -33,7 +45,7 @@ function BrandEmblem() {
   )
 }
 
-export default function LoginScreen({ onLoginSuccess }) {
+export default function LoginScreen({ onLoginSuccess, logoSrc = '' }) {
   const [mode, setMode] = useState('login') // 'login' | 'register'
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -97,32 +109,14 @@ export default function LoginScreen({ onLoginSuccess }) {
   return (
     <div className="min-h-screen bg-[#F6EFE4] text-[#24130D] flex items-center justify-center px-4 py-8">
       <div className="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-[0.95fr_1.05fr] rounded-3xl overflow-hidden border border-[#DFCEB8] bg-[#FFFDF9] shadow-[0_20px_50px_rgba(36,19,13,0.10)]">
-        <aside className="bg-[#24130D] text-[#FAF5EE] p-7 sm:p-9 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center gap-3">
-              <BrandEmblem />
-              <div>
-                <p className="text-[10px] font-bold tracking-[0.2em] text-[#E6B14A] uppercase">
-                  Kitchen &amp; Order Desk
-                </p>
-                <p className="text-sm font-bold tracking-wide text-[#FAF5EE]">
-                  Bilao &amp; Lechon POS
-                </p>
-              </div>
-            </div>
-
-            <h2 className="mt-8 text-2xl sm:text-3xl font-bold leading-snug tracking-tight text-[#FAF5EE]">
-              Party trays, roasted lechon, and daily schedules in one ledger.
-            </h2>
-            <p className="mt-3 text-sm leading-relaxed text-[#D8C5B4]">
-              Track reservations, downpayments, balances, and repeat Suki orders without losing a single dispatch slot.
-            </p>
-          </div>
-
-          <div className="mt-8 pt-6 border-t border-white/10 flex items-center justify-between text-xs text-[#C8B29E]">
-            <span>New staff accounts require admin approval</span>
-            <span className="inline-block h-2 w-2 rounded-full bg-[#E6B14A]" />
-          </div>
+        <aside className="bg-[#24130D] text-[#FAF5EE] p-8 sm:p-10 flex flex-col items-center justify-center text-center min-h-64 lg:min-h-full">
+          <BrandEmblem logoSrc={logoSrc} />
+          <p className="mt-4 text-[11px] font-bold tracking-[0.2em] text-[#E6B14A] uppercase">
+            Kitchen &amp; Order Desk
+          </p>
+          <h2 className="mt-1.5 text-2xl sm:text-3xl font-bold tracking-tight text-[#FAF5EE]">
+            Bilao &amp; Lechon 
+          </h2>
         </aside>
 
         <main className="p-7 sm:p-10 bg-[#FFFDF9]">
