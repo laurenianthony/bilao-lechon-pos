@@ -14,6 +14,7 @@ class OrderController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
+        $userId = $request->user()->id;
         $month = $request->query('month', now()->format('Y-m'));
 
         try {
@@ -27,12 +28,15 @@ class OrderController extends Controller
 
         $orders = Order::with([
             'items',
-            'customer' => function ($query) {
+            'customer' => function ($query) use ($userId) {
                 $query->withCount([
-                    'orders as orders_count' => fn ($q) => $q->where('status', '!=', 'Cancelled'),
+                    'orders as orders_count' => fn ($q) => $q
+                        ->where('user_id', $userId)
+                        ->where('status', '!=', 'Cancelled'),
                 ]);
             },
         ])
+            ->where('user_id', $userId)
             ->whereBetween('order_date', [
                 $startOfMonth->toDateString(),
                 $endOfMonth->toDateString(),
@@ -78,21 +82,31 @@ class OrderController extends Controller
     public function store(Request $request): JsonResponse
     {
         $validated = $this->validateOrder($request);
-        $order = $this->persistOrder($validated);
+        $order = $this->persistOrder($validated, (int) $request->user()->id);
 
         return response()->json($order, 201);
     }
 
     public function update(Request $request, Order $order): JsonResponse
     {
+        if ($deny = $this->ensureOwner($request, $order)) {
+            return $deny;
+        }
+
         $validated = $this->validateOrder($request);
-        $updatedOrder = $this->persistOrder($validated, $order);
+        $updatedOrder = $this->persistOrder($validated, (int) $request->user()->id, $order);
 
         return response()->json($updatedOrder);
     }
 
     public function updateStatus(Request $request, Order $order): JsonResponse
     {
+        if ($deny = $this->ensureOwner($request, $order)) {
+            return $deny;
+        }
+
+        $userId = (int) $request->user()->id;
+
         $validated = $request->validate([
             'status' => ['required', 'in:Reserved,Preparing,Completed,Cancelled'],
         ]);
@@ -101,9 +115,11 @@ class OrderController extends Controller
 
         $order->load([
             'items',
-            'customer' => function ($query) {
+            'customer' => function ($query) use ($userId) {
                 $query->withCount([
-                    'orders as orders_count' => fn ($q) => $q->where('status', '!=', 'Cancelled'),
+                    'orders as orders_count' => fn ($q) => $q
+                        ->where('user_id', $userId)
+                        ->where('status', '!=', 'Cancelled'),
                 ]);
             },
         ]);
@@ -111,11 +127,26 @@ class OrderController extends Controller
         return response()->json($order);
     }
 
-    public function destroy(Order $order): JsonResponse
+    public function destroy(Request $request, Order $order): JsonResponse
     {
+        if ($deny = $this->ensureOwner($request, $order)) {
+            return $deny;
+        }
+
         $order->delete();
 
         return response()->json(['message' => 'Order deleted.']);
+    }
+
+    private function ensureOwner(Request $request, Order $order): ?JsonResponse
+    {
+        if ((int) $order->user_id !== (int) $request->user()->id) {
+            return response()->json([
+                'message' => 'You do not have permission to access this order.',
+            ], 403);
+        }
+
+        return null;
     }
 
     private function validateOrder(Request $request): array
@@ -144,9 +175,9 @@ class OrderController extends Controller
         ]);
     }
 
-    private function persistOrder(array $validated, ?Order $existingOrder = null): Order
+    private function persistOrder(array $validated, int $userId, ?Order $existingOrder = null): Order
     {
-        return DB::transaction(function () use ($validated, $existingOrder) {
+        return DB::transaction(function () use ($validated, $userId, $existingOrder) {
             $name = trim($validated['customer_name']);
             $cpNo = trim($validated['cp_no']);
             $location = trim($validated['location']);
@@ -199,6 +230,7 @@ class OrderController extends Controller
             $downpayment = min($grandTotal, max(0, round((float) ($validated['downpayment'] ?? 0), 2)));
 
             $orderPayload = [
+                'user_id' => $existingOrder?->user_id ?? $userId,
                 'customer_id' => $customer->id,
                 'customer_name' => $name,
                 'location' => $location,
@@ -228,9 +260,11 @@ class OrderController extends Controller
 
             return $order->load([
                 'items',
-                'customer' => function ($query) {
+                'customer' => function ($query) use ($userId) {
                     $query->withCount([
-                        'orders as orders_count' => fn ($q) => $q->where('status', '!=', 'Cancelled'),
+                        'orders as orders_count' => fn ($q) => $q
+                            ->where('user_id', $userId)
+                            ->where('status', '!=', 'Cancelled'),
                     ]);
                 },
             ]);

@@ -60,7 +60,7 @@ class UserApprovalController extends Controller
         }
 
         $validated = $request->validate([
-            'role' => ['required', 'in:staff,admin'],
+            'role' => ['required', 'in:user,admin'],
         ]);
 
         if ($request->user()->id === $user->id && $validated['role'] !== 'admin') {
