@@ -44,6 +44,11 @@ export const loginUser = async (email, password) => {
   return data
 }
 
+export const registerUser = async (payload) => {
+  const { data } = await api.post('/register', payload)
+  return data
+}
+
 export const fetchCurrentUser = async () => (await api.get('/me')).data
 
 export const logoutUser = async () => {
@@ -53,6 +58,13 @@ export const logoutUser = async () => {
     setStoredToken(null)
   }
 }
+
+export const fetchUsers = async () => (await api.get('/users')).data
+export const updateUserApproval = async (id, approval_status) =>
+  (await api.patch(`/users/${id}/approval`, { approval_status })).data
+export const updateUserRole = async (id, role) =>
+  (await api.patch(`/users/${id}/role`, { role })).data
+export const deleteUser = async (id) => (await api.delete(`/users/${id}`)).data
 
 export const fetchMenuItems = async () => (await api.get('/menu-items')).data
 export const createMenuItem = async (payload) => (await api.post('/menu-items', payload)).data
