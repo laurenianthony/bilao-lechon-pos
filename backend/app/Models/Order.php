@@ -20,6 +20,7 @@ class Order extends Model
         'delivery_time',
         'delivery_fee',
         'discount_amount',
+        'downpayment',
         'subtotal',
         'grand_total',
         'status',
@@ -32,6 +33,7 @@ class Order extends Model
             'order_date' => 'date:Y-m-d',
             'delivery_fee' => 'decimal:2',
             'discount_amount' => 'decimal:2',
+            'downpayment' => 'decimal:2',
             'subtotal' => 'decimal:2',
             'grand_total' => 'decimal:2',
         ];

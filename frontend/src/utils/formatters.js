@@ -17,9 +17,6 @@ export function formatDisplayDate(dateStr) {
     : new Date(dateStr)
   if (Number.isNaN(date.getTime())) return ''
 
-  const formatted = new Intl.DateTimeFormat('en-US', {
-    month: 'short', day: 'numeric', year: 'numeric', weekday: 'short',
-  }).format(date)
   const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
     month: 'short', day: 'numeric', year: 'numeric', weekday: 'short',
   }).formatToParts(date).map(({ type, value }) => [type, value]))
@@ -57,12 +54,20 @@ export function buildMessengerSummary(order) {
     lines.push(`  Item price: ${formatPeso(item.line_total ?? Number(item.custom_unit_price ?? 0) * quantity)}`)
   }
 
+  const grandTotal = Math.max(0, Number(order.grand_total ?? 0))
+  const downpayment = Math.min(grandTotal, Math.max(0, Number(order.downpayment ?? 0)))
+  const balanceDue = Math.max(0, grandTotal - downpayment)
+
   lines.push('', `Subtotal: ${formatPeso(order.subtotal)}`)
   lines.push(`Delivery Fee: ${formatPeso(order.delivery_fee)}`)
   if (Number(order.discount_amount ?? 0) > 0) {
     lines.push(`Less Discount: -${formatPeso(order.discount_amount)}`)
   }
-  lines.push(`Grand Total: ${formatPeso(order.grand_total)}`)
+  lines.push(`Grand Total: ${formatPeso(grandTotal)}`)
+  if (downpayment > 0) {
+    lines.push(`Downpayment: -${formatPeso(downpayment)}`)
+    lines.push(`Balance Due: ${formatPeso(balanceDue)}`)
+  }
   lines.push(`Notes: ${order.notes?.trim() || 'None'}`)
 
   return lines.join('\n')

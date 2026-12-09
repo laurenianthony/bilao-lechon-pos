@@ -70,6 +70,10 @@ export default function DayAgendaPanel({ selectedDate, orders = [], onNewOrder, 
           </div>
         ) : orders.map((order) => {
           const repeatCount = Number(order.customer?.orders_count ?? 0)
+          const grandTotal = Number(order.grand_total ?? 0)
+          const downpayment = Math.min(grandTotal, Math.max(0, Number(order.downpayment ?? 0)))
+          const balanceDue = Math.max(0, grandTotal - downpayment)
+
           return (
             <article key={order.id} className={`rounded-2xl border p-4 ${order.status === 'Cancelled' ? 'border-stone-200 bg-stone-50/70 opacity-75' : 'border-stone-200/90 bg-white shadow-sm'}`}>
               <div className="flex flex-wrap items-start justify-between gap-2">
@@ -121,7 +125,9 @@ export default function DayAgendaPanel({ selectedDate, orders = [], onNewOrder, 
               <div className="mt-4 space-y-1.5 border-t border-stone-100 pt-3 text-xs">
                 {Number(order.delivery_fee) > 0 && <p className="flex justify-between text-stone-500"><span>Delivery Fee</span><span className="tabular-nums">+{formatPeso(order.delivery_fee)}</span></p>}
                 {Number(order.discount_amount) > 0 && <p className="flex justify-between font-medium text-emerald-700"><span>Less Discount</span><span>-{formatPeso(order.discount_amount)}</span></p>}
-                <p className="flex justify-between pt-1 text-sm font-bold text-stone-900"><span>Grand Total</span><span className="tabular-nums">{formatPeso(order.grand_total)}</span></p>
+                <p className="flex justify-between pt-1 text-sm font-bold text-stone-900"><span>Grand Total</span><span className="tabular-nums">{formatPeso(grandTotal)}</span></p>
+                {downpayment > 0 && <p className="flex justify-between text-amber-800"><span>Downpayment</span><span className="font-semibold tabular-nums">-{formatPeso(downpayment)}</span></p>}
+                <p className="flex justify-between border-t border-stone-100 pt-1.5 text-sm font-bold text-stone-900"><span>Balance Due</span><span className="tabular-nums text-red-700">{formatPeso(balanceDue)}</span></p>
               </div>
 
               <div className="mt-4 grid grid-cols-[1fr_auto_auto] gap-2">

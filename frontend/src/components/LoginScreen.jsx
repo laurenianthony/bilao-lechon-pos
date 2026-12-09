@@ -37,7 +37,7 @@ export default function LoginScreen({ onLoginSuccess }) {
           <p className="text-[11px] font-semibold tracking-[0.18em] text-red-600 uppercase">
             Bilao • Lechon • Catering
           </p>
-          <h1 className="text-2xl font-bold text-stone-900 mt-1">OrderFlow Sign In</h1>
+          <h1 className="text-2xl font-bold text-stone-900 mt-1">Sign In</h1>
           <p className="text-sm text-stone-500 mt-1">
             Sign in to manage orders, schedules, and Suki customers
           </p>

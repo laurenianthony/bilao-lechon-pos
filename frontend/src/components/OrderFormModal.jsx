@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Check, ChevronDown, LoaderCircle, Minus, Plus, Search, ShoppingBag, Trash2, X } from 'lucide-react'
+import { Check, LoaderCircle, Minus, Plus, Search, ShoppingBag, Trash2, X } from 'lucide-react'
 import { fetchCustomers } from '../api/client'
 import { formatPeso } from '../utils/formatters'
 
 const FILTERS = ['All', 'Bilao & Party Packages', 'Lechon', 'Under ₱2,500', '₱2,500–₱4,000', '₱4,500+']
 const EMPTY_CUSTOMIZER = { menuItemId: '', variant: '', swaps: {}, activeSwapIndex: null, addons: [], quantity: 1, customPrice: '', notes: '' }
-const EMPTY_ORDER = (date) => ({ customerName: '', cpNo: '', location: '', orderDate: date, deliveryTime: '', status: 'Reserved', deliveryFee: '0', discountAmount: '0', notes: '', items: [] })
+const EMPTY_ORDER = (date) => ({ customerName: '', cpNo: '', location: '', orderDate: date, deliveryTime: '', status: 'Reserved', deliveryFee: '0', discountAmount: '0', downpayment: '0', notes: '', items: [] })
 const input = 'w-full rounded-xl border border-stone-200 bg-white px-3 py-2.5 text-sm text-stone-800 outline-none placeholder:text-stone-400 focus:border-red-400 focus:ring-2 focus:ring-red-100'
 const label = 'mb-1.5 block text-xs font-semibold text-stone-600'
 
@@ -15,7 +15,7 @@ function hydrateOrder(order, date, menuItems, initialCustomer) {
     customerName: order.customer_name ?? '', cpNo: order.cp_no ?? '', location: order.location ?? '',
     orderDate: typeof order.order_date === 'string' ? order.order_date.slice(0, 10) : date,
     deliveryTime: order.delivery_time ?? '', status: order.status ?? 'Reserved',
-    deliveryFee: String(order.delivery_fee ?? 0), discountAmount: String(order.discount_amount ?? 0), notes: order.notes ?? '',
+    deliveryFee: String(order.delivery_fee ?? 0), discountAmount: String(order.discount_amount ?? 0), downpayment: String(order.downpayment ?? 0), notes: order.notes ?? '',
     items: (order.items ?? []).map((item, index) => ({
       key: `edit-${item.id ?? index}`, menuItemId: item.menu_item_id ?? '', itemName: item.item_name,
       variant: item.variant ?? '', customizedDishes: item.customized_dishes ?? [], selectedAddons: item.selected_addons ?? [],
@@ -89,6 +89,8 @@ export default function OrderFormModal({ isOpen, onClose, onSave, menuItems = []
   const deliveryFee = Number(order.deliveryFee || 0)
   const discount = Number(order.discountAmount || 0)
   const grandTotal = Math.max(0, subtotal + deliveryFee - discount)
+  const downpayment = Math.min(grandTotal, Math.max(0, Number(order.downpayment || 0)))
+  const balanceDue = Math.max(0, grandTotal - downpayment)
 
   if (!isOpen) return null
 
@@ -129,7 +131,7 @@ export default function OrderFormModal({ isOpen, onClose, onSave, menuItems = []
     const payload = {
       customer_name: order.customerName.trim(), cp_no: order.cpNo.trim(), location: order.location.trim(),
       order_date: order.orderDate, delivery_time: order.deliveryTime || null, status: order.status,
-      delivery_fee: deliveryFee, discount_amount: discount, notes: order.notes.trim() || null,
+      delivery_fee: deliveryFee, discount_amount: discount, downpayment, notes: order.notes.trim() || null,
       items: order.items.map((item) => ({
         menu_item_id: item.menuItemId || null, item_name: item.itemName, variant: item.variant || null,
         customized_dishes: item.customizedDishes ?? [], selected_addons: item.selectedAddons ?? [],
@@ -241,8 +243,9 @@ export default function OrderFormModal({ isOpen, onClose, onSave, menuItems = []
 
               <section className="rounded-2xl border border-stone-200/90 bg-white p-4 shadow-sm">
                 <div className="grid grid-cols-2 gap-2"><div><label className={label} htmlFor="pos-delivery-fee">Delivery Fee (₱)</label><input id="pos-delivery-fee" min="0" type="number" step="0.01" className={`${input} tabular-nums`} value={order.deliveryFee} onChange={(event) => setOrderField('deliveryFee', event.target.value)} /></div><div><label className={label} htmlFor="pos-discount">Less Discount (₱)</label><input id="pos-discount" min="0" type="number" step="0.01" className={`${input} tabular-nums`} value={order.discountAmount} onChange={(event) => setOrderField('discountAmount', event.target.value)} /></div></div>
+                <div className="mt-3"><label className={label} htmlFor="pos-downpayment">Downpayment (₱)</label><input id="pos-downpayment" min="0" max={grandTotal} type="number" step="0.01" className={`${input} tabular-nums`} value={order.downpayment} onChange={(event) => setOrderField('downpayment', event.target.value)} /></div>
                 <label className={`${label} mt-3`} htmlFor="pos-notes">Order Notes</label><textarea id="pos-notes" rows="2" className={`${input} resize-y`} value={order.notes} onChange={(event) => setOrderField('notes', event.target.value)} placeholder="Special instructions" />
-                <div className="mt-3 space-y-1.5 border-t border-stone-100 pt-3 text-xs"><div className="flex justify-between text-stone-500"><span>Subtotal</span><span className="tabular-nums">{formatPeso(subtotal)}</span></div><div className="flex justify-between text-stone-500"><span>Delivery Fee</span><span className="tabular-nums">+{formatPeso(deliveryFee)}</span></div><div className={`flex justify-between ${discount > 0 ? 'font-semibold text-emerald-700' : 'text-stone-500'}`}><span>Less Discount</span><span className="tabular-nums">-{formatPeso(discount)}</span></div><div className="flex items-baseline justify-between border-t border-stone-100 pt-2 text-sm font-bold text-stone-900"><span>Grand Total</span><span className="text-xl tabular-nums text-red-700">{formatPeso(grandTotal)}</span></div></div>
+                <div className="mt-3 space-y-1.5 border-t border-stone-100 pt-3 text-xs"><div className="flex justify-between text-stone-500"><span>Subtotal</span><span className="tabular-nums">{formatPeso(subtotal)}</span></div><div className="flex justify-between text-stone-500"><span>Delivery Fee</span><span className="tabular-nums">+{formatPeso(deliveryFee)}</span></div><div className={`flex justify-between ${discount > 0 ? 'font-semibold text-emerald-700' : 'text-stone-500'}`}><span>Less Discount</span><span className="tabular-nums">-{formatPeso(discount)}</span></div><div className="flex items-baseline justify-between border-t border-stone-100 pt-2 text-sm font-bold text-stone-900"><span>Grand Total</span><span className="text-xl tabular-nums text-red-700">{formatPeso(grandTotal)}</span></div><div className="flex justify-between text-amber-800"><span>Downpayment</span><span className="font-semibold tabular-nums">-{formatPeso(downpayment)}</span></div><div className="flex items-baseline justify-between border-t border-stone-100 pt-2 text-sm font-bold text-stone-900"><span>Balance Due</span><span className="text-base tabular-nums text-stone-900">{formatPeso(balanceDue)}</span></div></div>
               </section>
               {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">{error}</p>}
             </div>
