@@ -3,6 +3,7 @@ import {
   CalendarDays,
   CheckCircle2,
   CircleAlert,
+  ClipboardList,
   LogOut,
   Plus,
   RefreshCw,
@@ -60,6 +61,7 @@ export default function App() {
   const [summary, setSummary] = useState(EMPTY_SUMMARY)
   const [currentMonth, setCurrentMonth] = useState(() => todayString().slice(0, 7))
   const [selectedDate, setSelectedDate] = useState(todayString)
+  const [mobileTab, setMobileTab] = useState('agenda') // 'agenda' | 'calendar'
   const [connection, setConnection] = useState('checking')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -81,6 +83,9 @@ export default function App() {
   useEffect(() => {
     const handleUnauthorized = () => {
       setCurrentUser(null)
+      setOrders([])
+      setSummary(EMPTY_SUMMARY)
+      setUsersList([])
       setUsersModalOpen(false)
       setAuthChecking(false)
     }
@@ -151,7 +156,7 @@ export default function App() {
         if (!active) return
         setConnection('disconnected')
         setLoading(false)
-        setError('Could not reach the backend. Start the Laravel API and refresh to load calendar data.')
+        setError('Could not reach the backend. Check your connection and refresh to load calendar data.')
       })
 
     return () => {
@@ -227,7 +232,15 @@ export default function App() {
   const handleLogout = async () => {
     await logoutUser()
     setCurrentUser(null)
+    setOrders([])
+    setSummary(EMPTY_SUMMARY)
+    setUsersList([])
     setUsersModalOpen(false)
+  }
+
+  const handleSelectDate = (dateStr) => {
+    setSelectedDate(dateStr)
+    setMobileTab('agenda')
   }
 
   const quickNewOrder = (dateStr) => {
@@ -289,7 +302,7 @@ export default function App() {
 
   if (authChecking) {
     return (
-      <div className="min-h-screen bg-[#F6EFE4] text-[#24130D] flex items-center justify-center px-4">
+      <div className="min-h-dvh bg-[#F6EFE4] text-[#24130D] flex items-center justify-center px-4">
         <div className="flex items-center gap-2.5 rounded-2xl border border-[#DFCEB8] bg-[#FFFDF9] px-5 py-3.5 text-sm font-medium shadow-sm">
           <RefreshCw size={16} className="animate-spin text-[#B83A14]" />
           <span>Checking session…</span>
@@ -303,33 +316,35 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F6EFE4] text-[#24130D]">
+    <div className="min-h-dvh bg-[#F6EFE4] pb-24 text-[#24130D] md:pb-8">
+      {/* Compact Mobile Header / Full Desktop Header */}
       <header className="sticky top-0 z-30 border-b border-[#DFCEB8] bg-[#FFFDF9]/95 shadow-xs backdrop-blur">
-        <div className="mx-auto flex max-w-[1600px] flex-col gap-4 px-4 py-3.5 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
-          <div className="flex items-center gap-3">
-            <div className="grid size-11 place-items-center rounded-2xl bg-[#24130D] text-[#E6B14A] shadow-xs">
-              <CalendarDays size={22} />
+        <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-3 px-3.5 py-2.5 sm:px-6 lg:px-8 lg:py-3.5">
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+            <div className="grid size-10 shrink-0 place-items-center rounded-2xl bg-[#24130D] text-[#E6B14A] shadow-xs sm:size-11">
+              <CalendarDays size={20} />
             </div>
-            <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#B83A14]">
+            <div className="min-w-0">
+              <p className="truncate text-[10px] font-bold uppercase tracking-[0.16em] text-[#B83A14] sm:text-[11px]">
                 Bilao · Lechon · Catering
               </p>
-              <div className="flex items-center gap-2.5">
-                <h1 className="text-lg font-bold tracking-tight text-[#24130D] sm:text-xl">
+              <div className="flex items-center gap-2">
+                <h1 className="truncate text-base font-bold tracking-tight text-[#24130D] sm:text-xl">
                   Order Calendar
                 </h1>
-                <span className="hidden sm:inline-flex items-center rounded-full bg-[#F3E9DC] px-2.5 py-0.5 text-xs font-medium text-[#5C443A]">
-                  {currentUser.name} · {currentUser.role}
+                <span className="inline-flex items-center rounded-full bg-[#F3E9DC] px-2 py-0.5 text-[11px] font-medium text-[#5C443A] sm:px-2.5 sm:text-xs">
+                  {currentUser.name}
                 </span>
               </div>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          {/* Desktop Action Bar */}
+          <div className="hidden items-center gap-2 md:flex">
             <button
               type="button"
               onClick={openNewOrder}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#B83A14] px-4 py-2.5 text-sm font-semibold text-[#FFFDF9] shadow-xs transition hover:bg-[#992E0E] cursor-pointer"
+              className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-[#B83A14] px-4 py-2 text-sm font-semibold text-[#FFFDF9] shadow-xs transition hover:bg-[#992E0E] cursor-pointer"
             >
               <Plus size={17} /> New Order
             </button>
@@ -337,34 +352,32 @@ export default function App() {
             <button
               type="button"
               onClick={() => setSukiModalOpen(true)}
-              className="inline-flex items-center gap-2 rounded-xl border border-[#DFCEB8] bg-[#FAF5EE] px-3.5 py-2.5 text-sm font-semibold text-[#3C241B] hover:bg-[#F3E9DC] cursor-pointer"
+              className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-[#DFCEB8] bg-[#FAF5EE] px-3.5 py-2 text-sm font-semibold text-[#3C241B] hover:bg-[#F3E9DC] cursor-pointer"
             >
               <UsersRound size={16} />
-              <span className="hidden md:inline">Suki Customers</span>
-              <span className="md:hidden">Suki</span>
+              <span>Suki Customers</span>
             </button>
 
             <button
               type="button"
               onClick={() => setMenuModalOpen(true)}
-              className="inline-flex items-center gap-2 rounded-xl border border-[#DFCEB8] bg-[#FAF5EE] px-3.5 py-2.5 text-sm font-semibold text-[#3C241B] hover:bg-[#F3E9DC] cursor-pointer"
+              className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-[#DFCEB8] bg-[#FAF5EE] px-3.5 py-2 text-sm font-semibold text-[#3C241B] hover:bg-[#F3E9DC] cursor-pointer"
             >
               <Utensils size={16} />
-              <span className="hidden md:inline">Packages &amp; Lechon</span>
-              <span className="md:hidden">Menu</span>
+              <span>Packages &amp; Lechon</span>
             </button>
 
             {isAdmin && (
               <button
                 type="button"
                 onClick={openUsersModal}
-                className="inline-flex items-center gap-2 rounded-xl border border-[#D99B26]/60 bg-[#FEF7E6] px-3.5 py-2.5 text-sm font-semibold text-[#6E4506] hover:bg-[#FBEEC9] cursor-pointer"
+                className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-[#D99B26]/60 bg-[#FEF7E6] px-3.5 py-2 text-sm font-semibold text-[#6E4506] hover:bg-[#FBEEC9] cursor-pointer"
               >
                 <ShieldCheck size={16} />
                 <span>Users</span>
                 {pendingCount > 0 && (
                   <span className="rounded-full bg-[#B83A14] px-2 py-0.5 text-[11px] font-bold text-white">
-                    {pendingCount} pending
+                    {pendingCount}
                   </span>
                 )}
               </button>
@@ -373,25 +386,25 @@ export default function App() {
             <div
               className={`flex items-center gap-2 rounded-full px-3 py-2 text-xs font-semibold ${
                 connection === 'connected'
-                  ? 'bg-emerald-50 text-emerald-800 border border-emerald-200/80'
+                  ? 'border border-emerald-200/80 bg-emerald-50 text-emerald-800'
                   : connection === 'disconnected'
-                    ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                    ? 'border border-rose-200 bg-rose-50 text-rose-700'
                     : 'bg-[#F3E9DC] text-[#5C443A]'
               }`}
             >
               {connection === 'connected' ? (
-                <CheckCircle2 size={16} />
+                <CheckCircle2 size={15} />
               ) : connection === 'disconnected' ? (
-                <CircleAlert size={16} />
+                <CircleAlert size={15} />
               ) : (
-                <RefreshCw className="animate-spin" size={16} />
+                <RefreshCw className="animate-spin" size={15} />
               )}
               <span>
                 {connection === 'connected'
-                  ? `${packageCount} packages · ${lechonCount} Lechon`
+                  ? `${packageCount} pkg · ${lechonCount} lechon`
                   : connection === 'disconnected'
-                    ? 'API offline'
-                    : 'Connecting…'}
+                    ? 'Offline'
+                    : 'Syncing…'}
               </span>
             </div>
 
@@ -400,16 +413,48 @@ export default function App() {
               onClick={handleLogout}
               aria-label="Sign out"
               title="Sign out"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#DFCEB8] bg-[#FFFDF9] px-3 py-2.5 text-xs font-semibold text-[#5C443A] hover:bg-[#F3E9DC] hover:text-[#24130D] cursor-pointer"
+              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-[#DFCEB8] bg-[#FFFDF9] px-3 py-2 text-xs font-semibold text-[#5C443A] hover:bg-[#F3E9DC] hover:text-[#24130D] cursor-pointer"
             >
               <LogOut size={15} />
-              <span className="hidden sm:inline">Sign Out</span>
+              <span>Sign Out</span>
+            </button>
+          </div>
+
+          {/* Mobile Compact Status + Sign Out */}
+          <div className="flex items-center gap-1.5 md:hidden">
+            <span
+              title={connection === 'connected' ? 'API Connected' : 'API Status'}
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                connection === 'connected'
+                  ? 'border border-emerald-200 bg-emerald-50 text-emerald-800'
+                  : connection === 'disconnected'
+                    ? 'border border-rose-200 bg-rose-50 text-rose-700'
+                    : 'bg-[#F3E9DC] text-[#5C443A]'
+              }`}
+            >
+              {connection === 'connected' ? (
+                <CheckCircle2 size={13} />
+              ) : connection === 'disconnected' ? (
+                <CircleAlert size={13} />
+              ) : (
+                <RefreshCw className="animate-spin" size={13} />
+              )}
+              <span>{connection === 'connected' ? 'Live' : connection === 'disconnected' ? 'Offline' : '…'}</span>
+            </span>
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              aria-label="Sign out"
+              className="grid size-10 place-items-center rounded-xl border border-[#DFCEB8] bg-[#FFFDF9] text-[#5C443A] active:bg-[#F3E9DC]"
+            >
+              <LogOut size={17} />
             </button>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1600px] space-y-5 px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
+      <main className="mx-auto max-w-[1600px] space-y-4 px-3.5 py-4 sm:px-6 lg:space-y-5 lg:px-8 lg:py-7">
         {error && (
           <div
             role="status"
@@ -421,13 +466,13 @@ export default function App() {
 
         {loading ? (
           <div
-            className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
+            className="grid grid-cols-2 gap-2.5 sm:grid-cols-2 xl:grid-cols-4"
             aria-label="Loading monthly summary"
           >
             {Array.from({ length: 4 }, (_, i) => (
               <div
                 key={i}
-                className="h-32 animate-pulse rounded-2xl border border-[#DFCEB8] bg-[#FFFDF9]"
+                className="h-24 animate-pulse rounded-2xl border border-[#DFCEB8] bg-[#FFFDF9] sm:h-32"
               />
             ))}
           </div>
@@ -435,19 +480,62 @@ export default function App() {
           <MonthlySummaryBar summary={summary} />
         )}
 
+        {/* Mobile View Switcher (Agenda vs Calendar) */}
+        <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-[#DFCEB8] bg-[#FFFDF9] p-1 shadow-xs lg:hidden">
+          <button
+            type="button"
+            onClick={() => setMobileTab('agenda')}
+            className={`flex min-h-[42px] items-center justify-center gap-2 rounded-xl text-sm font-bold transition ${
+              mobileTab === 'agenda'
+                ? 'bg-[#24130D] text-[#FFFDF9] shadow-xs'
+                : 'text-[#5C443A] hover:bg-[#FAF5EE]'
+            }`}
+          >
+            <ClipboardList size={16} />
+            <span>Day Agenda</span>
+            {selectedOrders.length > 0 && (
+              <span
+                className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                  mobileTab === 'agenda'
+                    ? 'bg-[#B83A14] text-white'
+                    : 'bg-[#F3E9DC] text-[#24130D]'
+                }`}
+              >
+                {selectedOrders.length}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setMobileTab('calendar')}
+            className={`flex min-h-[42px] items-center justify-center gap-2 rounded-xl text-sm font-bold transition ${
+              mobileTab === 'calendar'
+                ? 'bg-[#24130D] text-[#FFFDF9] shadow-xs'
+                : 'text-[#5C443A] hover:bg-[#FAF5EE]'
+            }`}
+          >
+            <CalendarDays size={16} />
+            <span>Month Grid</span>
+          </button>
+        </div>
+
+        {/* Main Workspace: Tabbed on Mobile, Side-by-Side on Desktop */}
         <section className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
-          <div className="lg:col-span-8">
+          <div className={`${mobileTab === 'calendar' ? 'block' : 'hidden'} lg:block lg:col-span-8`}>
             <OrderCalendar
               currentMonth={currentMonth}
               onChangeMonth={setCurrentMonth}
               selectedDate={selectedDate}
-              onSelectDate={setSelectedDate}
+              onSelectDate={handleSelectDate}
               orders={orders}
               onQuickNewOrder={quickNewOrder}
             />
           </div>
 
-          <div className="lg:sticky lg:top-24 lg:col-span-4">
+          <div
+            className={`${mobileTab === 'agenda' ? 'block' : 'hidden'} lg:sticky lg:top-24 lg:block lg:col-span-4`}
+          >
             <DayAgendaPanel
               selectedDate={selectedDate}
               orders={selectedOrders}
@@ -464,9 +552,73 @@ export default function App() {
         </section>
       </main>
 
+      {/* Mobile Fixed Bottom Navigation Bar */}
+      <nav
+        aria-label="Primary mobile navigation"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-[#DFCEB8] bg-[#FFFDF9]/95 px-2 pt-1.5 pb-[calc(0.45rem+env(safe-area-inset-bottom))] shadow-[0_-6px_20px_rgba(36,19,13,0.08)] backdrop-blur md:hidden"
+      >
+        <div className={`grid ${isAdmin ? 'grid-cols-5' : 'grid-cols-4'} items-center gap-1`}>
+          <button
+            type="button"
+            onClick={() => setMobileTab((prev) => (prev === 'agenda' ? 'calendar' : 'agenda'))}
+            className="flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl text-[#3C241B] active:bg-[#F3E9DC]"
+          >
+            <CalendarDays size={19} className="text-[#B83A14]" />
+            <span className="text-[11px] font-semibold">
+              {mobileTab === 'agenda' ? 'Calendar' : 'Agenda'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setSukiModalOpen(true)}
+            className="flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl text-[#3C241B] active:bg-[#F3E9DC]"
+          >
+            <UsersRound size={19} />
+            <span className="text-[11px] font-semibold">Suki</span>
+          </button>
+
+          {/* Center Primary CTA */}
+          <button
+            type="button"
+            onClick={openNewOrder}
+            className="flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-2xl bg-[#B83A14] px-2 py-1 text-[#FFFDF9] shadow-sm active:bg-[#992E0E]"
+          >
+            <Plus size={20} />
+            <span className="text-[11px] font-bold">New Order</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setMenuModalOpen(true)}
+            className="flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl text-[#3C241B] active:bg-[#F3E9DC]"
+          >
+            <Utensils size={19} />
+            <span className="text-[11px] font-semibold">Menu</span>
+          </button>
+
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={openUsersModal}
+              className="relative flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl text-[#6E4506] active:bg-[#FBEEC9]"
+            >
+              <ShieldCheck size={19} />
+              <span className="text-[11px] font-semibold">Users</span>
+              {pendingCount > 0 && (
+                <span className="absolute top-1 right-2.5 grid min-w-[18px] place-items-center rounded-full bg-[#B83A14] px-1 text-[10px] font-bold text-white">
+                  {pendingCount}
+                </span>
+              )}
+            </button>
+          )}
+        </div>
+      </nav>
+
+      {/* Bottom-Sheet on Mobile / Centered Modal on Desktop for Admin Users */}
       {isAdmin && usersModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#24130D]/50 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-[#24130D]/55 backdrop-blur-xs sm:items-center sm:p-4"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) setUsersModalOpen(false)
           }}
@@ -475,14 +627,15 @@ export default function App() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="admin-users-title"
-            className="flex max-h-[85vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-[#DFCEB8] bg-[#FFFDF9] shadow-2xl"
+            className="flex max-h-[88dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl border border-[#DFCEB8] bg-[#FFFDF9] shadow-2xl sm:rounded-3xl"
           >
-            <header className="flex items-center justify-between border-b border-[#E8DAC6] bg-[#FAF5EE] px-6 py-4">
+            <div className="mx-auto mt-2.5 h-1.5 w-12 rounded-full bg-[#DFCEB8] sm:hidden" />
+            <header className="flex items-center justify-between border-b border-[#E8DAC6] bg-[#FAF5EE] px-5 py-3.5 sm:px-6 sm:py-4">
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#B83A14]">
                   Admin Controls
                 </p>
-                <h2 id="admin-users-title" className="text-lg font-bold text-[#24130D]">
+                <h2 id="admin-users-title" className="text-base font-bold text-[#24130D] sm:text-lg">
                   User Approvals &amp; Roles
                 </h2>
               </div>
@@ -490,13 +643,13 @@ export default function App() {
                 type="button"
                 onClick={() => setUsersModalOpen(false)}
                 aria-label="Close user management"
-                className="grid size-9 place-items-center rounded-xl text-[#6E564B] hover:bg-[#EFE4D4] hover:text-[#24130D] cursor-pointer"
+                className="grid size-10 place-items-center rounded-xl text-[#6E564B] hover:bg-[#EFE4D4] hover:text-[#24130D] cursor-pointer"
               >
-                <X size={18} />
+                <X size={20} />
               </button>
             </header>
 
-            <div className="min-h-0 flex-1 overflow-y-auto p-6">
+            <div className="min-h-0 flex-1 overflow-y-auto p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:p-6">
               {userError && (
                 <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-medium text-rose-800">
                   {userError}
@@ -542,9 +695,9 @@ export default function App() {
                             disabled={busy || isSelf}
                             value={user.role}
                             onChange={(e) => handleRoleChange(user.id, e.target.value)}
-                            className="rounded-xl border border-[#D8C5AC] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#24130D] outline-none disabled:opacity-60"
+                            className="min-h-[40px] rounded-xl border border-[#D8C5AC] bg-white px-3 py-1.5 text-base font-semibold text-[#24130D] outline-none disabled:opacity-60 sm:text-xs"
                           >
-                            <option value="staff">staff</option>
+                            <option value="user">user</option>
                             <option value="admin">admin</option>
                           </select>
 
@@ -553,7 +706,7 @@ export default function App() {
                               type="button"
                               disabled={busy}
                               onClick={() => handleApprovalChange(user.id, 'approved')}
-                              className="rounded-xl bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50 cursor-pointer"
+                              className="min-h-[40px] rounded-xl bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50 cursor-pointer"
                             >
                               Approve
                             </button>
@@ -564,7 +717,7 @@ export default function App() {
                               type="button"
                               disabled={busy}
                               onClick={() => handleApprovalChange(user.id, 'rejected')}
-                              className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-50 cursor-pointer"
+                              className="min-h-[40px] rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-50 cursor-pointer"
                             >
                               Reject
                             </button>
@@ -576,9 +729,9 @@ export default function App() {
                               disabled={busy}
                               onClick={() => handleDeleteUser(user)}
                               aria-label={`Delete ${user.name}`}
-                              className="grid size-8 place-items-center rounded-xl border border-rose-200 bg-white text-rose-700 hover:bg-rose-50 disabled:opacity-50 cursor-pointer"
+                              className="grid size-10 place-items-center rounded-xl border border-rose-200 bg-white text-rose-700 hover:bg-rose-50 disabled:opacity-50 cursor-pointer"
                             >
-                              <Trash2 size={14} />
+                              <Trash2 size={15} />
                             </button>
                           )}
                         </div>
