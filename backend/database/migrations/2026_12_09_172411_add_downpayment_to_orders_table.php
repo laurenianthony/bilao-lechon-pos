@@ -6,23 +6,21 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
-        Schema::table('orders', function (Blueprint $table) {
-            $table->decimal('downpayment', 10, 2)->default(0)->after('discount_amount');
-        });
+        if (! Schema::hasColumn('orders', 'downpayment')) {
+            Schema::table('orders', function (Blueprint $table) {
+                $table->decimal('downpayment', 10, 2)->default(0)->after('discount_amount');
+            });
+        }
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
-        Schema::table('orders', function (Blueprint $table) {
-            $table->dropColumn('downpayment');
-        });
+        if (Schema::hasColumn('orders', 'downpayment')) {
+            Schema::table('orders', function (Blueprint $table) {
+                $table->dropColumn('downpayment');
+            });
+        }
     }
 };

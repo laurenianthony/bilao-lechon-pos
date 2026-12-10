@@ -50,7 +50,7 @@ class UserApprovalController extends Controller
             $user->tokens()->delete();
         }
 
-        return response()->json($user->fresh(['id', 'name', 'email', 'role', 'approval_status', 'approved_at', 'created_at']));
+        return response()->json($user->fresh());
     }
 
     public function updateRole(Request $request, User $user): JsonResponse
@@ -73,7 +73,7 @@ class UserApprovalController extends Controller
             'role' => $validated['role'],
         ]);
 
-        return response()->json($user->fresh(['id', 'name', 'email', 'role', 'approval_status', 'approved_at', 'created_at']));
+        return response()->json($user->fresh());
     }
 
     public function destroy(Request $request, User $user): JsonResponse

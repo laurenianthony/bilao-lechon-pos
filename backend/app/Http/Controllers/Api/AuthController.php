@@ -22,7 +22,7 @@ class AuthController extends Controller
             'name' => trim($validated['name']),
             'email' => strtolower(trim($validated['email'])),
             'password' => $validated['password'],
-            'role' => 'staff',
+            'role' => 'user',
             'approval_status' => 'pending',
             'approved_at' => null,
         ]);
@@ -46,7 +46,7 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        $user = User::where('email', $validated['email'])->first();
+        $user = User::where('email', strtolower(trim($validated['email'])))->first();
 
         if (! $user || ! Hash::check($validated['password'], $user->password)) {
             return response()->json([
